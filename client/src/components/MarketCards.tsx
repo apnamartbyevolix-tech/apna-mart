@@ -129,7 +129,7 @@ export function ProductCard({
               <button
                 aria-label={"Increase " + product.name + " quantity"}
                 disabled={
-                  !!product.offer?.maxPerOrder &&
+                  !available || quantity>=100 || !!product.offer?.maxPerOrder &&
                   quantity >= product.offer.maxPerOrder
                 }
                 onClick={() => addToCart(product)}

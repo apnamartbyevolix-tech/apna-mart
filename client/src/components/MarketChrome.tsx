@@ -1,4 +1,5 @@
 import "@/pages/customer-discovery.css";
+import '@/pages/task-experience.css';
 import { MartPushBridge } from "./CustomerNotifications";
 import {
   createContext,
@@ -26,6 +27,8 @@ import { useAuth } from "@/_core/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { trpc } from "@/lib/trpc";
 import { ReviewDemoBanner } from "./ReviewDemoSignIn";
+import { useLanguage } from '@/contexts/LanguageContext';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import {
   formatINR,
   type MarketProduct,
@@ -68,9 +71,11 @@ export const useMarket = () => {
 
 export function MarketProvider({ children }: { children: ReactNode }) {
   const auth = useAuth();
+  const {t}=useLanguage();
   const [restored] = useState(restoreBrowserCart);
   const [storageNotice, setStorageNotice] = useState(restored.notice);
   const [cart, setCart] = useState<CartLine[]>(restored.cart);
+  const [cartChange,setCartChange]=useState<{kind:'shop';product:MarketProduct;quantity:number}|{kind:'area';townId:number;zoneId:number}|null>(null);
   const [townChoice, setTownChoice] = useState(() =>
     readPreference("mytown-market-town-v1")
   );
@@ -158,13 +163,8 @@ export function MarketProvider({ children }: { children: ReactNode }) {
     }
     const currentShop = cart[0]?.product.shopId;
     if (currentShop && currentShop !== product.shopId) {
-      if (
-        !window.confirm(
-          "Your cart contains items from another shop. Replace it with this shop's items?"
-        )
-      )
-        return;
-      setCart([{ product, quantity }]);
+      setCartChange({kind:'shop',product,quantity});
+      return;
     } else {
       setCart(current => {
         const found = current.find(line => line.product.id === product.id);
@@ -230,15 +230,10 @@ export function MarketProvider({ children }: { children: ReactNode }) {
           )
         )
           return false;
-        if (
-          zoneId &&
-          zoneId !== nextZone &&
-          cart.length &&
-          !window.confirm(
-            "Changing your area clears this shop's cart. Continue?"
-          )
-        )
+        if (zoneId && zoneId !== nextZone && cart.length) {
+          setCartChange({kind:'area',townId:nextTown,zoneId:nextZone});
           return false;
+        }
         if (zoneId && zoneId !== nextZone) setCart([]);
         setTownChoice(String(nextTown));
         setZoneChoice(String(nextZone));
@@ -267,7 +262,30 @@ export function MarketProvider({ children }: { children: ReactNode }) {
   );
 
   return (
-    <MarketContext.Provider value={value}><MartPushBridge user={auth.user} loading={auth.loading}/>{children}</MarketContext.Provider>
+    <MarketContext.Provider value={value}><MartPushBridge user={auth.user} loading={auth.loading}/>{children}
+      <AlertDialog open={!!cartChange} onOpenChange={open=>{if(!open)setCartChange(null);}}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t(cartChange?.kind==='area'?'Change your shopping area?':"You're shopping from another store")}</AlertDialogTitle>
+            <AlertDialogDescription>{t(cartChange?.kind==='area'?'Changing your area clears this cart. Keep it to continue shopping in your current area.':'Each shop requires a separate order. Your current cart will only be replaced if you choose to start a new one.')}</AlertDialogDescription>
+            {cartChange?.kind==='shop'&&<p className="cart-change-product">{t('New shop item')}: <strong>{cartChange.product.name}</strong></p>}
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{t('Keep Current Cart')}</AlertDialogCancel>
+            <AlertDialogAction onClick={()=>{
+              if(cartChange?.kind==='shop'){
+                setCart([{product:cartChange.product,quantity:cartChange.quantity}]);
+                toast.success(t('Added to your cart'));
+              } else if(cartChange?.kind==='area'&&areasQuery.data?.zones.some(zone=>zone.id===cartChange.zoneId&&zone.townId===cartChange.townId)){
+                setCart([]);setTownChoice(String(cartChange.townId));setZoneChoice(String(cartChange.zoneId));
+                window.dispatchEvent(new Event('mart-area-selected'));
+              }
+              setCartChange(null);
+            }}>{t(cartChange?.kind==='area'?'Change Area and Clear Cart':'Start Cart from New Shop')}</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </MarketContext.Provider>
   );
 }
 

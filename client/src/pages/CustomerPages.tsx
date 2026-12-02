@@ -36,11 +36,13 @@ import {
   toMarketShop,
 } from "@/lib/marketplace";
 import { trpc } from "@/lib/trpc";
+import {orderStatusLabel,orderRefreshInterval} from '@/lib/orderStatus';
 
 export { CheckoutPage } from "./CheckoutPage";
 
 export function CartPage() {
   const { t } = useLanguage();
+  const [,navigate]=useLocation();
   const { cart, setQuantity, clearCart, townId, zoneId, locality } =
     useMarket();
   const shopId = cart[0]?.product.shopId;
@@ -189,7 +191,7 @@ export function CartPage() {
           <Button
             size="lg"
             disabled={!shop || !townId || !zoneId}
-            onClick={() => window.location.assign("/checkout")}
+            onClick={() => navigate("/checkout")}
           >
             {t("Continue to checkout")} <ArrowRight />
           </Button>
@@ -236,7 +238,7 @@ export function OrdersPage() {
           </span>
           <p className="eyebrow">YOUR APNA MART ACCOUNT</p>
           <h1>Sign in to see your orders.</h1>
-          <p>Sign in with your mobile number and PIN.</p>
+          <p>{t('Verify your mobile number with an OTP. Your cart stays here.')}</p>
           <LoginButton>{t("Sign in")}</LoginButton>
         </div>
         <OtpNote />
@@ -265,7 +267,7 @@ export function OrdersPage() {
                       {shopName} · {new Date(order.createdAt).toLocaleString()}
                     </p>
                   </div>
-                  <span>{order.status.replaceAll("_", " ")}</span>
+                  <span>{t(orderStatusLabel(order.status,order.fulfillmentType))}</span>
                   <strong>{formatINR(order.totalPaise)}</strong>
                 </Link>
               ))}
@@ -297,15 +299,7 @@ export function OrderDetailPage({ id }: { id: string }) {
       enabled: Boolean(auth.user && valid),
       retry: false,
       refetchIntervalInBackground: false,
-      refetchInterval: query => {
-        const status = query.state.data?.order.status;
-        return status &&
-          !["delivered", "rejected", "cancelled", "failed_delivery"].includes(
-            status
-          )
-          ? 10_000
-          : false;
-      },
+      refetchInterval: query => orderRefreshInterval(query.state),
     }
   );
   const [reason, setReason] = useState("");
@@ -444,7 +438,7 @@ export function OrderDetailPage({ id }: { id: string }) {
               <h1>
                 {data.apnaSync?.pending
                   ? "Awaiting shop confirmation"
-                  : data.order.status.replaceAll("_", " ")}
+                  : t(orderStatusLabel(data.order.status,data.order.fulfillmentType))}
               </h1>
               {data.apnaSync?.pending && (
                 <p role="status">
@@ -539,7 +533,7 @@ export function OrderDetailPage({ id }: { id: string }) {
                       <Check />
                     </span>
                     <span>
-                      <strong>{event.toStatus.replaceAll("_", " ")}</strong>
+                      <strong>{t(orderStatusLabel(event.toStatus,data.order.fulfillmentType))}</strong>
                       <small>
                         {new Date(event.createdAt).toLocaleString()}
                         {event.note ? ` · ${event.note}` : ""}
@@ -666,9 +660,8 @@ export function OrderDetailPage({ id }: { id: string }) {
                 </p>
               )}
             </section>
-            <IntegrationNote title="No live tracking or notifications">
-              Order event history is real backend data. GPS tracking, push and
-              SMS notifications are not connected.
+            <IntegrationNote title={t('Order updates')}>
+              {t('Follow updates from your shop here. Enable order notifications in Account.')}
             </IntegrationNote>
           </>
         )}

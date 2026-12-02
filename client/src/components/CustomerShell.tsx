@@ -12,6 +12,7 @@ import {
   Search,
   ShoppingBag,
   UserRound,
+  ClipboardList,
 } from "lucide-react";
 import {
   Dialog,
@@ -39,9 +40,11 @@ export function CustomerShell({ children }: { children: ReactNode }) {
     [geoError, setGeoError] = useState("");
   useEffect(() => {
     const open = () => { setAreaSearch(""); setAreaOpen(true); };
+    const selected = () => {setAreaOpen(false);setGeoError('');if(location==='/area-unavailable')navigate('/');};
     window.addEventListener("mart-choose-area", open);
-    return () => window.removeEventListener("mart-choose-area", open);
-  }, []);
+    window.addEventListener('mart-area-selected',selected);
+    return () => {window.removeEventListener("mart-choose-area", open);window.removeEventListener('mart-area-selected',selected);};
+  }, [location,navigate]);
   useEffect(() => {
     const timer = setTimeout(() => setSearchTerm(search.trim()), 300);
     return () => clearTimeout(timer);
@@ -143,15 +146,15 @@ export function CustomerShell({ children }: { children: ReactNode }) {
   const nav = [
     { href: "/", label: "Home", icon: House },
     { href: "/categories", label: "Categories", icon: LayoutGrid },
-    { href: "/offers", label: "Offers", icon: BadgePercent },
     { href: "/cart", label: "Cart", icon: ShoppingBag },
+    { href: "/orders", label: "Orders", icon: ClipboardList },
     { href: "/account", label: "Account", icon: UserRound },
   ];
   const active = (href: string) =>
     href === "/"
       ? location === "/"
       : href === "/account"
-        ? /^\/(account|orders|login|favorites|support)/.test(location)
+        ? /^\/(account|login|favorites|support)/.test(location)
         : href === "/cart"
           ? /^\/(cart|checkout)/.test(location)
           : location.startsWith(href);

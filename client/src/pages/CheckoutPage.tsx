@@ -25,6 +25,8 @@ import { useMarket } from "@/components/MarketChrome";
 import { formatINR } from "@/lib/marketplace";
 import { trpc } from "@/lib/trpc";
 import { checkoutIntent, type CheckoutInput } from "@shared/checkout";
+import { checkoutRequiresMobile } from '@/lib/checkoutAuth';
+import {checkoutDraftScope,readCheckoutDraft,writeCheckoutDraft,clearCheckoutDraft,reconcileCheckoutAddress} from '@/lib/checkoutDraft';
 import {
   clearCheckoutKey,
   getCheckoutKey,
@@ -32,18 +34,38 @@ import {
 } from "@/lib/cart";
 
 export function CheckoutPage() {
+  const {cart,auth,townId,zoneId}=useMarket();
+  const scope=checkoutDraftScope(cart[0]?.product.shopId,townId,zoneId,auth.user?.id);
+  // A new account or area gets a separate form, never another customer's draft/confirmation.
+  return <CheckoutForm key={scope} draftScope={scope}/>;
+}
+function CheckoutForm({draftScope}:{draftScope:string}) {
   const online = useConnectivity();
   const { t } = useLanguage();
   const { cart, auth, clearCart, setQuantity, townId, zoneId } = useMarket();
+  const needsMobile=checkoutRequiresMobile(auth.user?.loginMethod,import.meta.env.DEV);
   const [, navigate] = useLocation();
   const utils = trpc.useUtils();
   const shopId = cart[0]?.product.shopId;
+  const [draft]=useState(()=>readCheckoutDraft(draftScope));
+  const completed=useRef(false);
   const [fulfilment, setFulfilment] = useState<"delivery" | "pickup">(
-    "delivery"
+    draft?.fulfillmentType??"delivery"
   );
-  const [addressId, setAddressId] = useState<number>();
-  const [notes, setNotes] = useState("");
-  const [substitution, setSubstitution] = useState("");
+  const [addressId, setAddressId] = useState<number|undefined>(draft?.addressId);
+  const [notes, setNotes] = useState(draft?.notes??"");
+  const [substitution, setSubstitution] = useState(draft?.substitution??"");
+  const latestDraft=useRef({fulfillmentType:fulfilment,addressId,notes,substitution});
+  latestDraft.current={fulfillmentType:fulfilment,addressId,notes,substitution};
+  useEffect(()=>{
+    const timer=setTimeout(()=>{if(!completed.current)writeCheckoutDraft(draftScope,latestDraft.current);},120);
+    return()=>clearTimeout(timer);
+  },[draftScope,fulfilment,addressId,notes,substitution]);
+  useEffect(()=>{
+    const flush=()=>{if(!completed.current)writeCheckoutDraft(draftScope,latestDraft.current);};
+    window.addEventListener('pagehide',flush);
+    return()=>{window.removeEventListener('pagehide',flush);flush();};
+  },[draftScope]);
   const [confirmed, setConfirmed] = useState("");
   const [pendingAttempt, setPendingAttempt] = useState(readCheckoutAttempt);
   const [checkingSubmission, setCheckingSubmission] = useState(false);
@@ -54,7 +76,7 @@ export function CheckoutPage() {
     { enabled: Boolean(shopId && townId && zoneId) }
   );
   const addressesQ = trpc.account.addresses.useQuery(undefined, {
-    enabled: Boolean(auth.user),
+    enabled: Boolean(auth.user && !needsMobile),
     retry: false,
   });
   const shop = shopQ.data;
@@ -76,15 +98,9 @@ export function CheckoutPage() {
     );
   }, [shop?.id, shop?.deliveryEnabled, shop?.pickupEnabled]);
   useEffect(() => {
-    if (
-      fulfilment === "delivery" &&
-      !compatibleAddresses.some(address => address.id === addressId)
-    )
-      setAddressId(
-        compatibleAddresses.find(address => address.isDefault)?.id ??
-          compatibleAddresses[0]?.id
-      );
-  }, [compatibleAddresses, addressId, fulfilment]);
+    if (fulfilment === "delivery")
+      setAddressId(current => reconcileCheckoutAddress(current, addressesQ.isSuccess ? compatibleAddresses : undefined));
+  }, [compatibleAddresses, addressesQ.isSuccess, fulfilment]);
   const input: CheckoutInput = {
     shopId: shopId ?? -1,
     townId: townId ?? -1,
@@ -106,6 +122,7 @@ export function CheckoutPage() {
   currentFingerprint.current = fingerprint;
   const ready = Boolean(
     auth.user &&
+    !needsMobile &&
     cart.length &&
     shopId &&
     townId &&
@@ -126,6 +143,8 @@ export function CheckoutPage() {
   );
   const place = trpc.marketplace.placeOrder.useMutation({
     onSuccess: async (result, variables) => {
+      completed.current=true;
+      clearCheckoutDraft(draftScope);
       await Promise.allSettled([
         utils.marketplace.myOrders.invalidate(),
         utils.marketplace.orderHistory.invalidate(),
@@ -174,7 +193,7 @@ export function CheckoutPage() {
         )}
       </div>
     );
-  if (!auth.user) return <div className="page-wrap checkout-page">
+  if (!auth.user || needsMobile) return <div className="page-wrap checkout-page">
     <Link href="/cart" className="back-link"><ArrowLeft />{t("Back to cart")}</Link>
     <MobileSignIn embedded onVerified={() => { void utils.marketplace.quoteOrder.invalidate(); }}/>
   </div>;
@@ -314,6 +333,7 @@ export function CheckoutPage() {
                     : "choice-card"
                 }
                 disabled={!shop.deliveryEnabled || place.isPending}
+                aria-pressed={fulfilment==='delivery'}
                 onClick={() => setFulfilment("delivery")}
               >
                 <MapPin />
@@ -331,6 +351,7 @@ export function CheckoutPage() {
                     : "choice-card"
                 }
                 disabled={!shop.pickupEnabled || place.isPending}
+                aria-pressed={fulfilment==='pickup'}
                 onClick={() => setFulfilment("pickup")}
               >
                 <Store />

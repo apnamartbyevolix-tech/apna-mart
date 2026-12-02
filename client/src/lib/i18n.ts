@@ -366,6 +366,27 @@ const messages: Record<string, [string, string]> = {
   "FROM ONE SHOP": ["एक दुकान से", "Ek dukaan se"],
   "The shop checks availability when you confirm. If anything changes, review the updated total before trying again.": ["पुष्टि करते समय उपलब्धता जाँची जाती है। बदलाव होने पर फिर कोशिश करने से पहले नया कुल जाँचें।", "Confirm karte waqt availability check hoti hai. Badlaav ho to phir try karne se pehle naya total dekhein."],
 
+  "You're shopping from another store": ["आप दूसरे स्टोर से खरीदारी कर रहे हैं", "Aap doosre store se shopping kar rahe hain"],
+  "Each shop requires a separate order. Your current cart will only be replaced if you choose to start a new one.": ["हर दुकान के लिए अलग ऑर्डर होता है। नया कार्ट शुरू करने पर ही वर्तमान कार्ट बदलेगा।", "Har dukaan ka alag order hota hai. Naya cart shuru karne par hi purana cart badlega."],
+  "Keep Current Cart": ["वर्तमान कार्ट रखें", "Yahi cart rakhein"],
+  "Start Cart from New Shop": ["नई दुकान का कार्ट शुरू करें", "Nayi dukaan ka cart shuru karein"],
+  "New shop item": ["नई दुकान का सामान", "Nayi dukaan ka item"],
+  "Change your shopping area?": ["खरीदारी का इलाका बदलें?", "Shopping area badlein?"],
+  "Changing your area clears this cart. Keep it to continue shopping in your current area.": ["इलाका बदलने पर यह कार्ट खाली होगा। इसी इलाके में खरीदारी के लिए कार्ट रखें।", "Area badalne par yeh cart khaali hoga. Isi area mein shopping ke liye cart rakhein."],
+  "Change Area and Clear Cart": ["इलाका बदलें और कार्ट खाली करें", "Area badlein aur cart khaali karein"],
+  "Added to your cart": ["कार्ट में जोड़ दिया", "Cart mein jod diya"],
+  "Order received": ["ऑर्डर मिल गया", "Order mil gaya"],
+  "Order acknowledged": ["दुकान ने ऑर्डर स्वीकार किया", "Dukaan ne order accept kiya"],
+  "Preparing your order": ["आपका ऑर्डर तैयार हो रहा है", "Aapka order taiyaar ho raha hai"],
+  "Ready for pickup": ["पिकअप के लिए तैयार", "Pickup ke liye taiyaar"],
+  "Ready for dispatch": ["भेजने के लिए तैयार", "Bhejne ke liye taiyaar"],
+  "Out for delivery": ["डिलीवरी के लिए निकल गया", "Delivery ke liye nikal gaya"],
+  "Collected": ["सामान ले लिया गया", "Samaan le liya gaya"],
+  "Delivered": ["डिलीवरी पूरी हुई", "Delivery poori hui"],
+  "Not accepted by shop": ["दुकान ने स्वीकार नहीं किया", "Dukaan ne accept nahi kiya"],
+  "Delivery needs attention": ["डिलीवरी में सहायता चाहिए", "Delivery mein madad chahiye"],
+  "Verify your mobile number with an OTP. Your cart stays here.": ["ओटीपी से मोबाइल नंबर सत्यापित करें। आपका कार्ट सुरक्षित है।", "OTP se mobile number verify karein. Aapka cart yahin hai."],
+  "Follow updates from your shop here. Enable order notifications in Account.": ["अपनी दुकान के ऑर्डर अपडेट यहाँ देखें। खाते में ऑर्डर सूचनाएँ चालू करें।", "Dukaan ke order updates yahan dekhein. Account mein order alerts on karein."],
 };
 export function marketLanguage(value: unknown): MarketLanguage {
   return value === "hi" || value === "hinglish" ? value : "en";
