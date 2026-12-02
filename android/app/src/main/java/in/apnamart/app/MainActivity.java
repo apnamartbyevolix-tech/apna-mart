@@ -3,6 +3,7 @@ package in.apnamart.app;
 import com.getcapacitor.BridgeActivity;
 import android.os.Bundle;
 import android.view.View;
+import androidx.activity.OnBackPressedCallback;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
@@ -13,6 +14,12 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle state) {
         registerPlugin(NativePushPlugin.class);
         super.onCreate(state);
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override public void handleOnBackPressed() {
+                if (getBridge().getWebView().canGoBack()) getBridge().getWebView().goBack();
+                else moveTaskToBack(true);
+            }
+        });
         // Keep the existing customer UI clear of Android status/navigation bars.
         View content = findViewById(android.R.id.content);
         ViewCompat.setOnApplyWindowInsetsListener(content, (view, windowInsets) -> {

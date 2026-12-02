@@ -87,7 +87,7 @@ public class StartupActivity extends AppCompatActivity {
 
     static boolean allowedServer(String url, boolean debug) {
         return "https://apna-mart.in".equals(url) || debug && (
-            "http://127.0.0.1:5205".equals(url) || "http://127.0.0.1:5206".equals(url) || "http://127.0.0.1:5210".equals(url));
+            "http://127.0.0.1:5205".equals(url) || "http://127.0.0.1:5206".equals(url) || "http://127.0.0.1:5210".equals(url) || "http://127.0.0.1:5402".equals(url));
     }
     private String asset(String name) throws Exception {
         return new String(assetBytes(name), StandardCharsets.UTF_8);

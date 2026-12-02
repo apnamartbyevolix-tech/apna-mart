@@ -9,7 +9,7 @@ public class StartupOriginTest {
             assertFalse(StartupActivity.allowedServer(url, false));
     }
     @Test public void loopbackPreviewCannotLeakIntoRelease() {
-        for (String url : new String[]{"http://127.0.0.1:5205", "http://127.0.0.1:5206", "http://127.0.0.1:5210"}) {
+        for (String url : new String[]{"http://127.0.0.1:5205", "http://127.0.0.1:5206", "http://127.0.0.1:5210", "http://127.0.0.1:5402"}) {
             assertTrue(StartupActivity.allowedServer(url, true));
             assertFalse(StartupActivity.allowedServer(url, false));
         }
