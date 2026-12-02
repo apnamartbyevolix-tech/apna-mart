@@ -2,7 +2,7 @@ import { registerCustomerPush, removeCustomerPush } from "./marketplace/customer
 import { browseInput, browseRows } from "./marketplace/browse";
 import {activeOffer,effectiveProduct} from "../shared/offers";
 import {validShopHours,withinShopHours} from '../shared/shop-hours';
-import {logoutMobileRequest} from './auth/mobile-auth';
+import {logoutMobileRequest,mobileSessionHash} from './auth/mobile-auth';
 import {vendorBridgeContext} from "./marketplace/vendor-context";
 import { reserveForCheckout, attachCheckout, trustedCheckoutStock, orderSyncStatus, refreshLinkedEligibility } from "./integrations/apna-galla/sandbox";
 import { assertSandbox, productionConnector, sandboxEnabled } from "./integrations/apna-galla/config";
@@ -25,6 +25,7 @@ import { getSessionCookieOptions } from "./_core/cookies";
 import { ENV } from "./_core/env";
 import { sdk } from "./_core/sdk";
 import { systemRouter } from "./_core/systemRouter";
+import type { TrpcContext } from "./_core/context";
 import { storagePut } from "./storage";
 import {
   adminProcedure,
@@ -899,6 +900,13 @@ function requireLocalMarketplace(req: any) {
     throw new TRPCError({ code: "PRECONDITION_FAILED", message: "The marketplace is not open for public shopping yet." });
   verifyLocalHostRequest(req);
   verifyIsolatedDevDatabaseUrl(process.env.DATABASE_URL);
+}
+
+function requireCheckoutCustomer(ctx: TrpcContext) {
+  requireLocalMarketplace(ctx.req);
+  if (!isReviewDemo() && (productionConnector() || ENV.isProduction || process.env.PUBLIC_PREVIEW === "1") &&
+      (ctx.user?.loginMethod !== "phone-otp" || !mobileSessionHash(ctx.req)))
+    throw new TRPCError({ code: "UNAUTHORIZED", message: "Verify your mobile with OTP before checkout. Your cart is saved." });
 }
 
 const apnaVendorProcedure=protectedProcedure.use(async({next})=>{if((sandboxEnabled() || ENV.isProduction || process.env.PUBLIC_PREVIEW==='1')&&!vendorBridgeContext.getStore())throw new TRPCError({code:"FORBIDDEN",message:"Manage your shop through Apna Galla"});return next();});
@@ -1784,7 +1792,7 @@ export const appRouter = router({
     quoteOrder: protectedProcedure
       .input(checkoutInput)
       .query(async ({ ctx, input }) => {
-        requireLocalMarketplace(ctx.req);
+        requireCheckoutCustomer(ctx);
         const db = await database();
         await refreshLinkedEligibility({ vendorId: input.shopId });
         return db.transaction(async tx => (await prepareCheckout(tx, input, ctx.user)).quote);
@@ -1795,7 +1803,7 @@ export const appRouter = router({
         quoteFingerprint: z.string().regex(/^[a-f0-9]{64}$/).optional(),
       }))
       .mutation(async ({ ctx, input }) => {
-        requireLocalMarketplace(ctx.req);
+        requireCheckoutCustomer(ctx);
         const db = await database();
         const [prior] = await db
           .select()

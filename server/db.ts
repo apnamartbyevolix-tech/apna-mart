@@ -100,7 +100,7 @@ export async function upsertUser(user: InsertUser): Promise<void> {
       set: updateSet,
     }).returning({ insertId: users.id });
   } catch (error) {
-    console.error("[Database] Failed to upsert user:", error);
+    console.error("[Database] Failed to upsert user");
     throw error;
   }
 }

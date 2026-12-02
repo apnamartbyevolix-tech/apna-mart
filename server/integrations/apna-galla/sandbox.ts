@@ -89,7 +89,7 @@ export const catalogueSchema = z
     merchantId: z.string().uuid(),
     version: z.number().int().positive(),
     live: z.boolean(),
-    shop: z.object({ imageUrl:z.string().max(350).nullable().optional(), name: z.string().trim().min(2).max(100), city:z.string().trim().min(2).max(100).optional(), state:z.string().trim().min(2).max(100).optional(), address:z.string().trim().min(3).max(1000).optional(), postalCode:z.string().regex(/^\d{6}$/).optional(), phone:z.string().max(50).optional() }).strict(),
+    shop: z.object({ initialFulfillment:z.object({deliveryEnabled:z.boolean(),pickupEnabled:z.boolean()}).strict().refine(value=>value.deliveryEnabled||value.pickupEnabled,'Keep delivery or pickup enabled').optional(), imageUrl:z.string().max(350).nullable().optional(), name: z.string().trim().min(2).max(100), city:z.string().trim().min(2).max(100).optional(), state:z.string().trim().min(2).max(100).optional(), address:z.string().trim().min(3).max(1000).optional(), postalCode:z.string().regex(/^\d{6}$/).optional(), phone:z.string().max(50).optional() }).strict(),
     eligibility: z
       .object({
         isValid: z.boolean(),
@@ -305,8 +305,8 @@ export function registerApnaSandbox(app: Express) {
                 isDemo: !productionConnector(),
                 status: "pending",
                 isOpen: false,
-                deliveryEnabled: true,
-                pickupEnabled: true,
+                deliveryEnabled: b.shop.initialFulfillment?.deliveryEnabled ?? true,
+                pickupEnabled: b.shop.initialFulfillment?.pickupEnabled ?? true,
               }).returning({ insertId: vendorProfiles.id });
             vendorId = Number(v[0].insertId);
             await tx.insert(vendorCategories).values({ vendorId, categoryId });
@@ -316,6 +316,7 @@ export function registerApnaSandbox(app: Express) {
             .update(vendorProfiles)
             .set({
               shopName: b.shop.name,
+              ...(b.shop.imageUrl!==undefined?{coverUrl:publicCatalogueImage(b.shop.imageUrl,b.merchantId),logoUrl:publicCatalogueImage(b.shop.imageUrl,b.merchantId)}:{}),
               ...(productionConnector()?{address:b.shop.address!,phone:b.shop.phone,townId,zoneId}:{}),
               status: b.live ? "approved" : "suspended",
               isOpen: b.live&&withinShopHours(hours?.settings),
@@ -328,7 +329,8 @@ export function registerApnaSandbox(app: Express) {
         });
         for (const key of eligibilityChecks.keys()) if (key.startsWith(b.merchantId + ":")) eligibilityChecks.delete(key);
         res.json({ success: true });
-      } catch {
+      } catch (error) {
+        console.warn(JSON.stringify({event:'catalogue_update_unconfirmed',category:error instanceof z.ZodError?'VALIDATION':error instanceof Error?error.name:'UNKNOWN',...(error instanceof z.ZodError?{fields:error.issues.map(issue=>issue.path.join('.')).slice(0,10)}:{})}));
         res
           .status(503)
           .json({
