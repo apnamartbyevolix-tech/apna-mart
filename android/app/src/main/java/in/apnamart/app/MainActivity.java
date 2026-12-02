@@ -14,6 +14,7 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle state) {
         registerPlugin(NativePushPlugin.class);
         super.onCreate(state);
+        if (getBridge() != null) getBridge().getWebView().setWebChromeClient(new ApproximateLocationChromeClient(getBridge()));
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override public void handleOnBackPressed() {
                 if (getBridge().getWebView().canGoBack()) getBridge().getWebView().goBack();
