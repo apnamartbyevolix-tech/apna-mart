@@ -7,7 +7,7 @@ import { APNA_ROUTES, type IApnaGallaAdapter, type Operation } from './adapter';
 export type WireRequest = { url: URL; body: string; headers: Record<string, string>; timeoutMs: number };
 type WireResponse = { status: number; body: string };
 export class ApnaTransportError extends Error {
-  constructor(public readonly code: 'UNAVAILABLE' | 'REJECTED' | 'INVALID_RESPONSE', public readonly ambiguous: boolean) {
+  constructor(public readonly code: 'UNAVAILABLE' | 'REJECTED' | 'INVALID_RESPONSE', public readonly ambiguous: boolean, public readonly status?: number) {
     super('Apna Galla request could not be confirmed. Keep its idempotency key for reconciliation.');
   }
 }
@@ -75,7 +75,7 @@ export class SignedSandboxTransport {
         if (attempt === maxAttempts - 1) throw new ApnaTransportError('UNAVAILABLE', true);
         await this.sleep(Math.min(60000,2**(attempt+1)*1000+Math.floor(Math.random()*250))); continue;
       }
-      throw new ApnaTransportError('REJECTED', response.status === 409);
+      throw new ApnaTransportError('REJECTED', response.status === 409, response.status);
     }
     throw new ApnaTransportError('UNAVAILABLE', true);
   }

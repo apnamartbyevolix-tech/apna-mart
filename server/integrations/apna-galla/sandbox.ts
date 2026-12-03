@@ -23,7 +23,7 @@ import {
   orderItems,
   categories, users,
 } from "../../../drizzle/schema";
-import { SignedSandboxTransport } from "./transport";
+import { ApnaTransportError, SignedSandboxTransport } from "./transport";
 import type { Operation } from "./adapter";
 import { isReviewDemo } from "../../auth/review-demo-context";
 import { prepareCheckout } from "../../marketplace/checkout";
@@ -67,6 +67,17 @@ const unavailable = () =>
     message:
       "The shop connection could not be confirmed. Your existing orders are safe. Try again shortly.",
   });
+/** Reservation rejection is a failed cart confirmation, never permission to create an order. */
+export async function confirmCheckoutReservation(send: () => Promise<unknown>) {
+  try { return await send(); }
+  catch (error) {
+    if (!(error instanceof ApnaTransportError)) throw error;
+    if (error.code === 'REJECTED' && (error.status === 400 || error.status === 409))
+      throw new TRPCError({code:'CONFLICT',message:'The shop stock or price changed. Review your cart and total before confirming again.'});
+    if (error.code === 'REJECTED') throw unavailable();
+    throw new TRPCError({code:'SERVICE_UNAVAILABLE',message:'The shop could not confirm this cart yet. Keep your cart and try again shortly.'});
+  }
+}
 async function verify(merchantId: string) {
   const v: any = await wire("verifyMerchant", { merchantId, revision: protocolRevision() }, randomUUID());
   if (
@@ -470,7 +481,7 @@ export async function reserveForCheckout(
       message: "This checkout key belongs to another cart",
     });
   const result: any =
-    decode(row.response) || (await wire("reserveStock", body, row.request_key));
+    decode(row.response) || (await confirmCheckoutReservation(() => wire("reserveStock", body, row.request_key)));
   if (
     result?.success !== true ||
     !z.string().uuid().safeParse(result.reservationId).success ||
