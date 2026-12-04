@@ -55,6 +55,7 @@ type MarketContextValue = {
   setLocality: (value: string) => void;
   areas: RouterOutputs["marketplace"]["areas"] | undefined;
   areasLoading: boolean;
+  hasAreaPreference: boolean;
   reloadAreas: () => unknown;
   addToCart: (product: MarketProduct, quantity?: number) => void;
   replaceCart: (items: CartLine[]) => void;
@@ -242,6 +243,7 @@ export function MarketProvider({ children }: { children: ReactNode }) {
       setLocality,
       areas: areasQuery.data,
       areasLoading: areasQuery.isLoading,
+      hasAreaPreference: !!zoneChoice,
       reloadAreas: areasQuery.refetch,
       addToCart,
       replaceCart,
@@ -258,6 +260,7 @@ export function MarketProvider({ children }: { children: ReactNode }) {
       locality,
       areasQuery.data,
       areasQuery.isLoading,
+      zoneChoice,
     ]
   );
 

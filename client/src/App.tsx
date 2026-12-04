@@ -2,7 +2,7 @@ import { Suspense, lazy, useEffect } from "react";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/NotFound";
-import { Route, Switch } from "wouter";
+import { Route, Switch, useLocation } from "wouter";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { MarketProvider, MarketShell } from "./components/MarketChrome";
 import { LanguageProvider } from "./contexts/LanguageContext";
@@ -71,12 +71,13 @@ const SignInPage = lazy(() =>
 const SupportPage = lazy(() => import("./pages/SupportPage"));
 
 function Router() {
+  const [location] = useLocation();
   return (
     <MarketProvider>
       <MarketShell>
         <Suspense
           fallback={
-            <div className="page-loading" role="status">
+            <div className={location === "/" ? "page-loading customer-home-loading" : "page-loading"} role="status">
               Opening local shops…
             </div>
           }

@@ -280,9 +280,12 @@ export function CustomerShell({ children }: { children: ReactNode }) {
             {t(market.cartNotice)}
           </div>
         )}
-        {!market.zoneId && !market.areasLoading && location !== "/login" && (
+        {!market.zoneId && location !== "/login" &&
+          (!market.areasLoading || location === "/" && !market.hasAreaPreference) && (
           <button
             className="mart-area-notice"
+            disabled={market.areasLoading}
+            aria-busy={market.areasLoading || undefined}
             onClick={() => setAreaOpen(true)}
           >
             <MapPin size={20} />
