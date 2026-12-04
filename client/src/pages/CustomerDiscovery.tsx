@@ -132,7 +132,7 @@ function useDiscovery() {
 }
 function ChooseArea() {
   return (
-    <EmptyState icon={MapPin} title="Find the good things around you">
+    <EmptyState icon={MapPin} heading="h2" title="Find the good things around you">
       <span>
         Choose your town and service area above to see local products, shops and
         offers.

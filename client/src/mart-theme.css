@@ -640,7 +640,7 @@ button:disabled {
 .discover-filter-row select {
   min-height: 44px;
 }
-.empty-state h3 {
+.empty-state :is(h2, h3) {
   font-family: inherit;
   color: var(--forest);
 }

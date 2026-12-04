@@ -210,10 +210,12 @@ export function ShopCard({ shop }: { shop: MarketShop }) {
 }
 export function EmptyState({
   icon: Icon = Store,
+  heading: Heading = "h3",
   title,
   children,
 }: {
   icon?: typeof Store;
+  heading?: "h2" | "h3";
   title: string;
   children: ReactNode;
 }) {
@@ -223,7 +225,7 @@ export function EmptyState({
       <span className="empty-icon">
         <Icon />
       </span>
-      <h3>{t(title)}</h3>
+      <Heading>{t(title)}</Heading>
       <p>{children}</p>
     </div>
   );
